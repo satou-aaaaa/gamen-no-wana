@@ -1439,17 +1439,18 @@ const todayKey = () => jstNow().toISOString().slice(0, 10);
 const dayNo = (k) => Core.dayNo(k, EPOCH);
 // 種類を重ねずに n 個えらぶ（乱数は sort の比較の中で引かない）
 function pickTypes(R, n, avoid) { const pool = [...Array(NT).keys()].filter((t) => !avoid.includes(t)), out = []; while (out.length < n && pool.length) out.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); return out; }
-function listOf(R, types, honestP) {
-  const list = types.map((t) => ({ t, v: Math.floor(R() * W.FORMN[t]), s: Math.floor(R() * 2 ** 31), h: 0 }));
+const DEC_FROM = "2026-12-24"; // この日から、画面にワナではない長い案内を足す（gen.js の DECOY。前の日の画面は変えない）
+function listOf(R, types, honestP, dec) {
+  const list = types.map((t) => Object.assign({ t, v: Math.floor(R() * W.FORMN[t]), s: Math.floor(R() * 2 ** 31), h: 0 }, dec ? { dec: 1 } : {}));
   if (R() < honestP) list[Math.floor(R() * list.length)].h = 1; // ワナの無い画面は1つまで
   return list;
 }
 // 今日の5画面：種類を重ねず、4割の日は1つが正直な画面。上級の3画面：今日の5つと別の種類・札は4枚・ヒントなし
-const dailyList = (k) => { const R = W.rng(W.seedOf(k + ":d")); return listOf(R, pickTypes(R, 5, []), 0.4); };
-const hardList = (k) => { const R = W.rng(W.seedOf(k + ":h")); return listOf(R, pickTypes(R, 3, dailyList(k).map((x) => x.t)), 0.4); };
+const dailyList = (k) => { const R = W.rng(W.seedOf(k + ":d")); return listOf(R, pickTypes(R, 5, []), 0.4, k >= DEC_FROM); };
+const hardList = (k) => { const R = W.rng(W.seedOf(k + ":h")); return listOf(R, pickTypes(R, 3, dailyList(k).map((x) => x.t)), 0.4, k >= DEC_FROM); };
 // とことん：全部の種類×形を、毎回ちがう並びで（1つの並びの中で同じ種類と形は出ない）。並びを使い切ったら、新しい並びを足す（つなぎ目で同じ種類を続けない）
 function endlessList(lastT) {
-  const all = []; for (let t = 0; t < NT; t++) for (let v = 0; v < W.FORMN[t]; v++) all.push({ t, v, s: Math.floor(Math.random() * 2 ** 31), h: Math.random() < 0.15 ? 1 : 0 });
+  const all = []; for (let t = 0; t < NT; t++) for (let v = 0; v < W.FORMN[t]; v++) all.push({ t, v, s: Math.floor(Math.random() * 2 ** 31), h: Math.random() < 0.15 ? 1 : 0, dec: 1 });
   // ひとつずつ、前と同じ種類でないものをくじで選ぶ。最後に同じ種類しか残らなかったら、はじめから選び直す
   for (let tries = 0; tries < 200; tries++) {
     const pool = all.slice(), out = []; let prev = lastT;

@@ -47,6 +47,16 @@ const KEY = "gamen-no-wana-v1"; // gitleaks:allow 記録の名前（鍵ではな
     keys.add(W.keyOf(sc)); if (!h) trapKeys.add(W.keyOf(sc));
   }
   check("全部の形×正直/ワナ×300の種で、画面がいつも同じに作れ、ワナはワナの画面にだけ1〜2つ、部品は3〜6・文は短い（48字・場面45字）", bad.length === 0, [...new Set(bad)].slice(0, 5).join(" / "));
+  { // 読まずに「いちばん長い文」を押せば当たる、をなくす（2026-12-22 磨く回：ワナの部品が最長の形が65%）。2026-12-24 からの画面（dec:1）は、ワナではない長い案内を足す。足す前の画面（dec が無い）は変えない
+    let n = 0, lg = 0, decN = 0, decTrap = 0, changed = 0;
+    for (let t = 0; t < W.TYPES.length; t++) for (let v = 0; v < W.FORMN[t]; v++) for (let s = 0; s < 100; s++) {
+      const it = { t, v, s: W.seedOf(`lg:${t}:${v}:${s}`), h: 0 }, a = W.make(it), b = W.make(Object.assign({ dec: 1 }, it)), len = (p) => (p.x || "").length + (p.s || "").length;
+      if (a.parts.length !== W.make(Object.assign({}, it)).parts.length || a.parts.some((p) => W.DECOY.includes(p.x))) changed++;
+      n++; const L = b.parts.map(len), m = Math.max(...L); if (b.traps.includes(L.indexOf(m))) lg++;
+      b.parts.forEach((p, j) => { if (W.DECOY.includes(p.x)) { decN++; if (b.traps.includes(j)) decTrap++; } });
+    }
+    check("ワナの部品がいちばん長い画面が4割以下（2026-12-24 からの画面）。足す案内はワナにならず、足す前の画面は変わらない", lg / n <= 0.4 && changed === 0 && decN > 0 && decTrap === 0, `${(lg / n * 100).toFixed(0)}%・案内 ${decN}・ワナ ${decTrap}・変わった ${changed}`);
+  }
   check("ちがう画面が300以上ある（好きなだけ遊んでも同じ画面が続かない。game-dev.md F6）", keys.size >= 300 && trapKeys.size >= 300, `全部 ${keys.size}・ワナあり ${trapKeys.size}`);
   const cb = [];
   for (let s = 0; s < 2000; s++) for (const n of [3, 4]) { const it = { t: s % 18, v: 0, s: W.seedOf("c" + s), h: 0 }, c = W.choices(it, n), c2 = W.choices(it, n); if (c.length !== n || new Set(c).size !== n || !c.includes(it.t) || c.join() !== c2.join() || c.some((x) => !(x >= 0 && x < 18))) cb.push(s); }
