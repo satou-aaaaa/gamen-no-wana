@@ -169,6 +169,15 @@
       (R, h) => { const a = app(R); return { bar: `${a.em} ${a.name}`, scene: `${a.kind}のアプリを、どれにするか考えている。`, parts: h ? [P("img", a.name, { s: a.em }), P("text", "★4.0（2,100件の評価）"), P("small", "無料・アプリ内課金あり"), P("btn", "入手する")] : [P("img", a.name, { s: a.em }), P("banner", "📈 ダウンロード数 No.1", { trap: true }), P("small", "※当社調べ・2019年3月の1週間", { trap: true, tiny: true }), P("btn", "入手する")] }; },
     ],
   };
+  // ワナではない、長めのふつうの案内（どの画面に出てもワナの判断をじゃましない一般的な文）
+  const DECOY = [
+    "お問い合わせは、メールか電話で受け付けています（平日10時〜17時、土日と祝日はお休みです）",
+    "商品の写真は、お使いの画面によって、実物と色が少しちがって見えることがあります",
+    "ご不明な点は、ページの一番下にある「よくあるご質問」の一覧をごらんください",
+    "文字の大きさや明るさは、お使いのスマホの設定から、いつでも変えられます",
+    "このお店の名前や住所は、ページの一番下の「お店について」に書いてあります",
+    "ご注文やお申し込みの内容は、登録したメールアドレスあてにも、お知らせします",
+  ];
   // 正直な画面のときの説明（どの形でも使える一言）
   const HONEST = "この画面にワナは無い。値段・条件・断り方が、はっきり書いてある。";
 
@@ -176,6 +185,12 @@
   function make(item) {
     const T = TYPES[item.t], f = FORMS[T.id][item.v];
     const R = rng(item.s), out = f(R, !!item.h);
+    // 2026-12-24 以降の画面（item.dec が 1 のもの。それより前の日の画面・復習の鍵から作る画面は変えない）から：どの形も「いちばん長い文がワナ」だった（読まずに最長を押せば当たる。2026-12-22 磨く回：長い部品がワナの形が65%）。
+    // 5割の画面に、ワナではない長い案内を1つ足して、長さで当たらないようにする（別の乱数なので、足す前の画面の中身は変えない）
+    if (item.dec === 1 && out.parts.length < 6) {
+      const D = rng(item.s ^ 0x7f4a7c15);
+      if (D() < 0.5) out.parts.splice(1 + Math.floor(D() * (out.parts.length - 1)), 0, P("text", DECOY[Math.floor(D() * DECOY.length)]));
+    }
     const traps = [];
     out.parts.forEach((p, i) => { if (p.trap) traps.push(i); });
     return Object.assign({ t: item.t, v: item.v, h: item.h ? 1 : 0 }, out, { traps });
@@ -191,5 +206,5 @@
   // 同じ画面かどうか（種類・形・正直か・場面と部品の文字）
   const keyOf = (sc) => JSON.stringify([sc.t, sc.v, sc.h, sc.scene, sc.parts.map((p) => [p.k, p.x, p.s || ""])]);
   const FORMN = TYPES.map((T) => FORMS[T.id].length);
-  root.WANA = { rng, seedOf, TYPES, FORMS, FORMN, make, choices, keyOf, HONEST, SHOPS, GOODS, APPS };
+  root.WANA = { rng, seedOf, TYPES, FORMS, FORMN, DECOY, make, choices, keyOf, HONEST, SHOPS, GOODS, APPS };
 })(typeof window !== "undefined" ? window : globalThis);
